@@ -19,8 +19,11 @@ import { Privacy, Profile, Security } from './pages/Account'
 import { Audit, Moderation, Settings, Support, Users, Wallets } from './pages/Admin'
 import Cro from './pages/Cro'
 import Reports from './pages/Reports'
+import { useStore } from './lib/store'
 
 export default function App() {
+  const { ready } = useStore()
+  if (!ready) return <div className="h-full grid place-items-center text-sm text-muted">Loading…</div>
   return (
     <Routes>
       <Route path="/login" element={<Login />} /><Route path="/signup" element={<Signup />} /><Route path="/verify" element={<Verify />} /><Route path="/forgot" element={<Forgot />} />

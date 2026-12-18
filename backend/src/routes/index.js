@@ -81,6 +81,7 @@ r.post('/requests/:id/pay', auth, allow(...pay), wrap(async (req, res) => {
   const p = await PaymentRequest.findOne({ _id: req.params.id, to: req.user._id, status: 'pending' }); must(p, 'Pending request not found.')
   const t = await svc.transfer({ from: req.user._id, to: p.from, amount: p.amount, note: p.note || p.code }); p.status = 'paid'; await p.save(); res.json({ request: p, transaction: t })
 }))
+r.post('/requests/:id/cancel', auth, allow(...pay), wrap(async (req, res) => { const p = await PaymentRequest.findOneAndUpdate({ _id: req.params.id, from: req.user._id, status: 'pending' }, { status: 'cancelled' }, { new: true }); must(p, 'Pending request not found.'); res.json(p) }))
 r.post('/requests/:id/decline', auth, allow(...pay), wrap(async (req, res) => { const p = await PaymentRequest.findOneAndUpdate({ _id: req.params.id, to: req.user._id, status: 'pending' }, { status: 'declined' }, { new: true }); must(p, 'Pending request not found.'); res.json(p) }))
 
 /* ---- settlements, refunds, disputes ---- */

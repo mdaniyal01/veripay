@@ -7,6 +7,7 @@ import { TxModal } from '../components/TxView'
 import { downloadCSV, dtt, fmt } from '../lib/utils'
 import { flagTx, requestRefund, raiseDispute, uname } from '../lib/ops'
 import { mine } from '../lib/analytics'
+import { apiMode } from '../lib/api'
 
 export default function Transactions() {
   const { me, db, act } = useStore(); const [tx, setTx] = useState<any>(null); const [flag, setFlag] = useState<any>(null)
@@ -27,9 +28,9 @@ export default function Transactions() {
         <Modal title="Transaction receipt" onClose={() => setTx(null)}>
           <TxBody tx={tx} />
           <div className="flex flex-wrap gap-2 mt-4">
-            {tx.from === me!.id && tx.status === 'completed' && ['transfer', 'invoice', 'order'].includes(tx.type) && <button className="btn-ghost btn-sm" onClick={() => setFlag({ k: 'refund', tx })}>Request refund</button>}
-            {(tx.from === me!.id || tx.to === me!.id) && tx.status === 'completed' && <button className="btn-ghost btn-sm" onClick={() => setFlag({ k: 'dispute', tx })}>Raise dispute</button>}
-            {canFlag && !tx.flagged && <button className="btn-ghost btn-sm" onClick={() => setFlag({ k: 'flag', tx })}><Flag size={13} />Flag for AML review</button>}
+            {!apiMode && tx.from === me!.id && tx.status === 'completed' && ['transfer', 'invoice', 'order'].includes(tx.type) && <button className="btn-ghost btn-sm" onClick={() => setFlag({ k: 'refund', tx })}>Request refund</button>}
+            {!apiMode && (tx.from === me!.id || tx.to === me!.id) && tx.status === 'completed' && <button className="btn-ghost btn-sm" onClick={() => setFlag({ k: 'dispute', tx })}>Raise dispute</button>}
+            {!apiMode && canFlag && !tx.flagged && <button className="btn-ghost btn-sm" onClick={() => setFlag({ k: 'flag', tx })}><Flag size={13} />Flag for AML review</button>}
           </div>
         </Modal>)}
       {tx && flag && <ReasonModal flag={flag} onClose={() => { setFlag(null); setTx(null) }} />}

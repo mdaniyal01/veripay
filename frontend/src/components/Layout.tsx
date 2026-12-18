@@ -6,6 +6,9 @@ import { NAV, canSee } from '../lib/permissions'
 import { ROLE_LABEL, dtt } from '../lib/utils'
 import { DemoBanner, Logo, Toasts } from './ui'
 import { unread } from '../lib/ops'
+import { apiMode } from '../lib/api'
+
+const CONNECTED = ['/dashboard', '/wallet', '/payments', '/pay', '/invoices', '/transactions', '/settlements']
 
 export default function Layout() {
   const { me, db, logout, act } = useStore()
@@ -57,7 +60,7 @@ export default function Layout() {
               <button className="p-2 rounded hover:bg-canvas" aria-label="Sign out" onClick={logout}><LogOut size={18} /></button>
             </div>
           </header>
-          <main className="flex-1 overflow-auto p-4 sm:p-6" onClick={() => bell && setBell(false)}><div className="max-w-7xl mx-auto"><Outlet /></div></main>
+          <main className="flex-1 overflow-auto p-4 sm:p-6" onClick={() => bell && setBell(false)}><div className="max-w-7xl mx-auto">{apiMode && !CONNECTED.includes('/' + loc.pathname.split('/')[1]) ? <div className="card p-8 text-center max-w-lg mx-auto mt-10"><h1>Not connected to the server yet</h1><p className="text-sm text-muted mt-2">This module still runs only in the local demo build. It is being moved to the server step by step.</p><Link to="/dashboard" className="btn-primary mt-5">Back to dashboard</Link></div> : <Outlet />}</div></main>
         </div>
       </div>
       <Toasts />

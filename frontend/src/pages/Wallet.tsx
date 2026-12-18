@@ -7,6 +7,7 @@ import { dtt, downloadCSV, fmt } from '../lib/utils'
 import { limitsFor, sentToday, topUp, transfer, uname, withdraw } from '../lib/ops'
 import { mine } from '../lib/analytics'
 import { TxModal } from '../components/TxView'
+import { api } from '../lib/api'
 
 export const txCols = (db: any, meId: string) => [
   { key: 'created', label: 'Date', render: (t: any) => dtt(t.created), sort: (t: any) => t.created },
@@ -54,10 +55,10 @@ export default function Wallet() {
   )
 }
 function SendModal({ recipients, onClose }: any) {
-  const { act, me } = useStore(); const [to, setTo] = useState(''); const [amount, setAmount] = useState(''); const [note, setNote] = useState('')
+  const { run, me } = useStore(); const [to, setTo] = useState(''); const [amount, setAmount] = useState(''); const [note, setNote] = useState('')
   return (
     <Modal title="Send money" onClose={onClose}>
-      <form onSubmit={e => { e.preventDefault(); const r = act(d => transfer(d, me!.id, to, Number(amount), note)); if (r.ok) onClose() }}>
+      <form onSubmit={async e => { e.preventDefault(); const r = await run(d => transfer(d, me!.id, to, Number(amount), note), () => api.post('/wallet/transfer', { to, amount: Number(amount), note }), 'Payment sent.'); if (r.ok) onClose() }}>
         <Field label="Recipient"><select className="input" value={to} onChange={e => setTo(e.target.value)} required><option value="">Choose recipient</option>{recipients.map((u: any) => <option key={u.id} value={u.id}>{u.business || u.name}{u.city ? ` · ${u.city}` : ''}</option>)}</select></Field>
         <Field label="Amount (PKR)"><input className="input" type="number" min="1" value={amount} onChange={e => setAmount(e.target.value)} required /></Field>
         <Field label="Note (optional)"><input className="input" value={note} onChange={e => setNote(e.target.value)} /></Field>
@@ -67,12 +68,12 @@ function SendModal({ recipients, onClose }: any) {
   )
 }
 function MoneyModal({ kind, onClose }: any) {
-  const { act, me } = useStore(); const add = kind === 'add'
+  const { run, me } = useStore(); const add = kind === 'add'
   const [amount, setAmount] = useState(''); const [m, setM] = useState(add ? 'Debit card (simulated)' : 'HBL ****4821 (simulated)')
   return (
     <Modal title={add ? 'Add money (simulated)' : 'Withdraw (simulated)'} onClose={onClose}>
       <p className="text-xs text-muted mb-4">No real money moves. This only changes the demo balance.</p>
-      <form onSubmit={e => { e.preventDefault(); const r = act(d => add ? topUp(d, me!.id, Number(amount), m) : withdraw(d, me!.id, Number(amount), m)); if (r.ok) onClose() }}>
+      <form onSubmit={async e => { e.preventDefault(); const r = await run(d => add ? topUp(d, me!.id, Number(amount), m) : withdraw(d, me!.id, Number(amount), m), () => api.post(add ? '/wallet/topup' : '/wallet/withdraw', { amount: Number(amount) }), add ? 'Money added to your demo wallet.' : 'Withdrawal recorded.'); if (r.ok) onClose() }}>
         <Field label={add ? 'Funding source' : 'Destination bank account'}><select className="input" value={m} onChange={e => setM(e.target.value)}>{(add ? ['Debit card (simulated)', 'Bank transfer (simulated)', 'Raast-style transfer (simulated)'] : ['HBL ****4821 (simulated)', 'Meezan ****7710 (simulated)']).map(o => <option key={o}>{o}</option>)}</select></Field>
         <Field label="Amount (PKR)"><input className="input" type="number" min="1" value={amount} onChange={e => setAmount(e.target.value)} required /></Field>
         <button className="btn-primary w-full">{add ? 'Add to demo wallet' : 'Withdraw from demo wallet'}</button>

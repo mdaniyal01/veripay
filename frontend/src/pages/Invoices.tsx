@@ -5,11 +5,12 @@ import { useStore } from '../lib/store'
 import { Badge, Confirm, DataTable, Field, Modal, PageHead, Tabs } from '../components/ui'
 import { payInvoice, saveInvoice, sendInvoice, uname } from '../lib/ops'
 import { dt, download, fmt } from '../lib/utils'
+import { api } from '../lib/api'
 
 const invText = (db: any, i: any) => ['VERIPAY EMI – INVOICE (DEMO)', `Invoice: ${i.number}`, `Date: ${dt(i.created)}   Due: ${dt(i.due)}`, `From: ${uname(db, i.from)}`, `To: ${uname(db, i.to)}`, '', ...i.items.map((x: any) => `${x.name}  x${x.qty} @ ${fmt(x.price)} = ${fmt(x.qty * x.price)}`), '', `TOTAL: ${fmt(i.total)}`, `Status: ${i.status}`, '', 'DEMO ENVIRONMENT – NO REAL MONEY OR FINANCIAL TRANSACTIONS'].join('\n')
 
 export default function Invoices() {
-  const { me, db, act } = useStore(); const [sp, setSp] = useSearchParams()
+  const { me, db, run } = useStore(); const [sp, setSp] = useSearchParams()
   const isM = me!.role === 'merchant'
   const [tab, setTab] = useState(isM ? 'Issued' : 'Received'); const [open, setOpen] = useState(false); const [view, setView] = useState<any>(null); const [ask, setAsk] = useState<any>(null)
   useEffect(() => { if (sp.get('new') && isM) { setOpen(true); setSp({}, { replace: true }) } }, [])
@@ -31,20 +32,23 @@ export default function Invoices() {
           <div className="flex justify-between font-semibold text-navy border-t border-line pt-3"><span>Total</span><span>{fmt(view.total)}</span></div>
           <div className="flex flex-wrap gap-2 mt-5">
             <button className="btn-ghost" onClick={() => download(`${view.number}.txt`, invText(db, view))}><Download size={15} />Download</button>
-            {view.from === me!.id && view.status === 'draft' && <button className="btn-primary" onClick={() => { act(d => sendInvoice(d, view.id)); setView(null) }}>Send invoice</button>}
+            {view.from === me!.id && view.status === 'draft' && <button className="btn-primary" onClick={() => { run(d => sendInvoice(d, view.id), () => api.post(`/invoices/${view.id}/send`), 'Invoice sent.'); setView(null) }}>Send invoice</button>}
             {view.to === me!.id && ['sent'].includes(view.status) && <button className="btn-primary" onClick={() => setAsk(view)}>Pay {fmt(view.total)}</button>}
           </div>
         </Modal>)}
-      {ask && <Confirm title="Pay invoice" text={`Pay ${fmt(ask.total)} to ${uname(db, ask.from)} from your demo wallet?`} confirm="Pay now" onYes={() => { act(d => payInvoice(d, ask.id, me!.id)); setView(null) }} onClose={() => setAsk(null)} />}
+      {ask && <Confirm title="Pay invoice" text={`Pay ${fmt(ask.total)} to ${uname(db, ask.from)} from your demo wallet?`} confirm="Pay now" onYes={() => { run(d => payInvoice(d, ask.id, me!.id), () => api.post(`/invoices/${ask.id}/pay`), 'Invoice paid.'); setView(null) }} onClose={() => setAsk(null)} />}
     </>
   )
 }
 function NewInvoice({ onClose }: any) {
-  const { me, db, act } = useStore()
+  const { me, db, run } = useStore()
   const [f, setF] = useState<any>({ to: '', due: new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10), note: '', items: [{ name: '', qty: 1, price: '' }] })
   const setItem = (k: number, p: any) => setF({ ...f, items: f.items.map((x: any, i: number) => i === k ? { ...x, ...p } : x) })
   const total = f.items.reduce((a: number, x: any) => a + (Number(x.qty) || 0) * (Number(x.price) || 0), 0)
-  const submit = (send: boolean) => { const r = act(d => saveInvoice(d, me!.id, f, send)); if (r.ok) onClose() }
+  const submit = async (send: boolean) => {
+    const body = { to: f.to, due: f.due, note: f.note, send, items: f.items.map((x: any) => ({ name: x.name, qty: Number(x.qty), price: Number(x.price) })) }
+    const r = await run(d => saveInvoice(d, me!.id, f, send), () => api.post('/invoices', body), send ? 'Invoice sent.' : 'Draft saved.'); if (r.ok) onClose()
+  }
   return (
     <Modal title="New invoice" onClose={onClose} wide>
       <form onSubmit={e => { e.preventDefault(); submit(true) }}>

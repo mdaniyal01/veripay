@@ -189,3 +189,19 @@ export function makeSeed(): DB {
   }
 }
 export const CATEGORIES = ['Textiles', 'Raw Materials', 'Packaging', 'Electronics', 'Food & Grocery', 'Machinery']
+
+export const DEMO_ACCOUNTS = [
+  ['Ayesha Malik', 'Super Admin', 'admin@veripay.demo'], ['Usman Farooq', 'Compliance Officer', 'compliance@veripay.demo'],
+  ['Mohammad Daniyal', 'Chief Risk Officer', 'cro@veripay.demo'], ['Ali Traders', 'Merchant', 'ali@alitraders.demo'],
+  ['Bilal Wholesale', 'Merchant', 'bilal@bilalwholesale.demo'], ['Sana Textiles', 'Merchant', 'sana@sanatextiles.demo'],
+  ['Hamza Khan', 'Buyer', 'buyer@veripay.demo'], ['Rabia Siddiqui', 'Support Staff', 'support@veripay.demo']
+].map(([name, role, email]) => ({ name, role, email, password: 'Demo@1234' }))
+
+/** Empty database used in server mode: real data is loaded from the API instead. */
+export function emptyDB(): DB {
+  const d = makeSeed()
+  for (const k of ['users', 'txs', 'invoices', 'requests', 'settlements', 'refunds', 'disputes', 'products', 'orders', 'convos', 'kyc', 'alerts', 'audit', 'incidents', 'dataReqs', 'sessions', 'logins', 'secAlerts', 'tickets', 'risks', 'notifications'] as const) (d as any)[k] = []
+  d.carts = {}; d.consents = {}
+  for (const k of ['appetite', 'ownership', 'controls', 'tests', 'training', 'reports'] as const) (d.cro as any)[k] = []
+  return d
+}
